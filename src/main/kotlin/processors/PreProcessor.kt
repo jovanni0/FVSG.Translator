@@ -15,6 +15,23 @@ class PreProcessor
         return doc
             .ellipsisCondensation()
             .ellipsisSeparation()
+            .periodRemoval()
+    }
+
+
+    /**
+     * keeps the period for sentence ends only, so it can't split a sentence early:
+     * - abbreviations lose their period (S3): `Mr. Smith` -> `Mr Smith`
+     * - initials lose their periods (S4): `J. R. R. Tolkien` -> `J R R Tolkien`
+     * - digit grouping uses the apostrophe and decimals the comma (S5): `12,345.6` -> `12'345,6`
+     */
+    private fun String.periodRemoval(): String
+    {
+        return this
+            .replace(Regex("\\b(Mr|Mrs|Ms|Dr|St|Jr|Sr|Prof|Capt|Lt|Sgt|Col|Gen)\\."), "$1")
+            .replace(Regex("\\b([A-Z])\\.(?= ?[A-Z])"), "$1")
+            .replace(Regex("(?<=\\d),(?=\\d{3}\\b)"), "'")
+            .replace(Regex("(?<=\\d)\\.(?=\\d)"), ",")
     }
 
 

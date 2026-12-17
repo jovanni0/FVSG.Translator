@@ -33,11 +33,19 @@ public class EpubExtractor
                 String markdown = FlexmarkHtmlConverter.builder(options).build().convert(html);
 
                 markdown = markdown
-                        .replace("—", " -- ")
-                        .replace("---", " -- ")
-                        .replaceAll("\\\\\\*\\s*\\\\\\*\\s*\\\\\\*", "---")
+                        // scene breaks: lines of * * *, \* \* \*, --- or ___ become @@@ (H2)
+                        .replaceAll("(?m)^[ \\t]*(?:\\\\?\\*[ \\t]*){3,}$", "@@@")
+                        .replaceAll("(?m)^[ \\t]*(?:[-_][ \\t]*){3,}$", "@@@")
+                        // em dash, spaced on both sides (P1)
+                        .replace("---", "—")
+                        .replace("—", " — ")
+                        // bold becomes strong emphasis (E2); italic *x* already matches stress
+                        .replaceAll("\\*\\*(.+?)\\*\\*", "^$1^")
                         .replaceAll("[\\u00A0 ]+", " ")
-                        .replace("  ", " ")
+                        .replaceAll("(?m)^ +| +$", "")
+                        // the dash touches the closing quote at the end of speech, and the opening quote at its start (P1)
+                        .replace("— ”", "—”")
+                        .replace("“ —", "“—")
                         .replace("...", "…")
                         .replace("* ’", "*’")
                         .trim();

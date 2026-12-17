@@ -8,7 +8,7 @@ import data_types.Word
 
 
 class NameHarvester(
-    private val not_names: Set<String> = setOf("the", "of", "a")
+    private val not_names: Set<String> = setOf("the", "of", "a", "i", "i’m", "i’ve", "i’d", "i’ll", "i'm", "i've", "i'd", "i'll")
 ) {
     fun run(tokens: List<Word>): Set<String>
     {

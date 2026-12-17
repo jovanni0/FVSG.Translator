@@ -3,7 +3,9 @@ import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.Paths;
+import java.util.HashSet;
 import java.util.List;
+import java.util.Set;
 import static kotlin.io.ConsoleKt.readln;
 
 
@@ -28,6 +30,13 @@ public class Main
 
             List<String> markdown_files = EpubExtractor.processEpubFile(epubPath, outputDir);
             Pipeline pipeline = new Pipeline();
+
+            Set<String> bookNames = new HashSet<>();
+            for (String file : markdown_files)
+            {
+                bookNames.addAll(pipeline.harvestNames(file));
+            }
+            pipeline.setBook_names(bookNames);
 
             System.out.print("Processing chapter: ");
             for (int index = 0; index < markdown_files.size(); index++)
@@ -56,7 +65,7 @@ public class Main
     private static void saveToFile(String content, Path outputDir, int index)
             throws IOException
     {
-        String fileName = String.format("chapter_%03d.md", index);
+        String fileName = String.format("chapter_%03d.quire", index);
         Path filePath = outputDir.resolve(fileName);
         Files.writeString(filePath, content, StandardCharsets.UTF_8);
     }

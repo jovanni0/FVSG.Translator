@@ -11,7 +11,8 @@ class CaseProcessor
     var names = setOf<String>()
         private set
 
-    private val always_names = setOf("I", "I’ve", "I’d", "I’m", "I’ll")
+    // nothing is capitalized unconditionally: the pronoun i is lowercase too (C2)
+    private val always_names = setOf<String>()
 
 
     fun setNames(names: Set<String>)

@@ -79,7 +79,7 @@ data class Word(
 
     fun isSceneBreak(): Boolean
     {
-        return this.toString() == "---"
+        return this.toString() == "@@@"
     }
 
 

@@ -38,9 +38,12 @@ class PunctuationProcessor
             return Line(line.sentences)
         }
 
+        var open_quotes = 0
+
         for (index in line.sentences.indices)
         {
             val sentence = line.sentences[index]
+            val starts_inside_quote = open_quotes > 0
 
             if (index < line.sentences.size - 1)
             {
@@ -48,12 +51,15 @@ class PunctuationProcessor
 
                 val sentence_ending_hint = isCurrentSentenceEnding(next_sentence)
 
-                new_sentences.add(this.run(sentence, sentence_ending_hint))
+                new_sentences.add(this.run(sentence, sentence_ending_hint, starts_inside_quote))
             }
             else
             {
-                new_sentences.add(this.run(sentence))
+                new_sentences.add(this.run(sentence, true, starts_inside_quote))
             }
+
+            val text = sentence.toString()
+            open_quotes = (open_quotes + text.count { it == '“' } - text.count { it == '”' }).coerceAtLeast(0)
         }
 
 //        val new_sentences = line.sentences.map { sentence ->
@@ -64,8 +70,16 @@ class PunctuationProcessor
     }
 
 
-    fun run(sentence: Sentence, is_ending_hint: Boolean = true): Sentence
+    /**
+     * applies the sentence rules of the draft:
+     * - every sentence ends with a period, also after `?`, `!` and `…` (S1, S2)
+     * - the period goes inside the closing quote only if the sentence started inside that quote (S6)
+     * - no comma between speech and its tag, on either side (S6): `“go,” she said, “now.”` -> `“go” she said “now”.`
+     */
+    fun run(sentence: Sentence, is_ending_hint: Boolean = true, starts_inside_quote: Boolean = false): Sentence
     {
+        val started_inside = starts_inside_quote || (sentence.words.firstOrNull()?.isSpeechStart() ?: false)
+
         var speech_counter = 0
         var not_sentence_ends = setOf(
             ':',
@@ -81,32 +95,30 @@ class PunctuationProcessor
             if (word.tail.any { it in not_sentence_ends})
                 return@forEachIndexed
 
+            // no comma before a speech that follows its tag: `she said, “now”` -> `she said “now”`
+            val next_word = sentence.words.getOrNull(index + 1)
+            if (word.tail.endsWith(',') && !word.tail.contains('”') && next_word != null && next_word.isSpeechStart())
+            {
+                word.tail = word.tail.dropLast(1)
+            }
+
             if (index == sentence.words.lastIndex && !word.tail.contains('.'))
             {
                 if (!is_ending_hint)
                 {
+                    // the sentence continues into its tag (`“going?” she called`): nothing to add
+                    return@forEachIndexed
+                }
 
-                    if (word.tail.contains('…'))
-                        return@forEachIndexed
-
-                    word.insertComma()
-                }
-                else if (speech_counter <= 1)
-                {
-                    word.insertPeriod(true)
-                }
-                else
-                {
-                    word.insertPeriod(false)
-                }
+                word.insertPeriod(started_inside && speech_counter <= 1)
             }
-            else if (word.tail.contains('.') && word.tail.contains('”') && speech_counter > 1)
+            else if (word.tail.contains('.') && word.tail.contains('”') && (speech_counter > 1 || !started_inside))
             {
                 word.shiftPeriodAfterEndQuotes()
             }
             else if (word.tail.contains(",”"))
             {
-                word.tail = word.tail.replace(",”", "”,")
+                word.tail = word.tail.replace(",”", "”")
             }
         }
 

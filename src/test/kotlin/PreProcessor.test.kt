@@ -150,4 +150,14 @@ class PreProcessorTest
             assertEquals(expected, result)
         }
     }
+
+
+    @Test
+    fun `periods are kept for sentence ends only`()
+    {
+        val value = "Mr. Smith met J. R. Tolkien 12,345.6 meters away."
+        val expected = "Mr Smith met J R Tolkien 12'345,6 meters away."
+
+        assertEquals(expected, PreProcessor().run(value))
+    }
 }

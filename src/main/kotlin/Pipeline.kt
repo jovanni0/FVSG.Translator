@@ -16,6 +16,15 @@ class Pipeline
     val case_processor = CaseProcessor()
     val post_processor = PostProcessor()
 
+    /** names harvested from the whole book, so a name that only starts sentences in one chapter keeps its capital */
+    var book_names: Set<String> = emptySet()
+
+
+    fun harvestNames(markdown: String): Set<String>
+    {
+        return name_harveser.run(doc_splitter.splitDoc(pre_processor.run(markdown)))
+    }
+
 
     fun transform(markdown: String): String
     {
@@ -24,7 +33,7 @@ class Pipeline
         var doc = doc_splitter.splitDoc(processed)
 
         val names = name_harveser.run(doc)
-        case_processor.setNames(names)
+        case_processor.setNames(names + book_names)
 
         doc = punctuation_processor.run(doc)
         doc = case_processor.run(doc)

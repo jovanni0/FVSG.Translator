@@ -38,20 +38,53 @@ class PunctuationProcessorTest
     {
         val input = "“It's done. I have done it!”"
 
-        val result = punctuation_processor.run(doc_splitter.splitLine(input).sentences[1])
+        val result = punctuation_processor.run(doc_splitter.splitLine(input))
 
-        assertEquals("I have done it!.”", result.toString())
+        assertEquals("“It's done. I have done it!.”", result.toString())
     }
 
 
     @Test
-    fun `shift comma on sentence with multiple interlaced speech blocks`()
+    fun `drop commas around the tag on sentence with multiple interlaced speech blocks`()
     {
         val input = "“Hey,” she said, “What are you doing?”"
 
         val result = punctuation_processor.run(doc_splitter.splitLine(input).sentences[0])
 
-        assertTrue(result.toString().startsWith("“Hey”,"))
+        assertTrue(result.toString().startsWith("“Hey” she said “What"))
+    }
+
+
+    @Test
+    fun `drop comma between speech and its tag`()
+    {
+        val input = doc_splitter.splitLine("“We ride at dawn,” she said.")
+
+        val result = punctuation_processor.run(input)
+
+        assertEquals("“We ride at dawn” she said.", result.toString())
+    }
+
+
+    @Test
+    fun `period goes after the quote when the sentence started before it`()
+    {
+        val input = doc_splitter.splitLine("She said, “I am here.”")
+
+        val result = punctuation_processor.run(input)
+
+        assertEquals("She said “I am here”.", result.toString())
+    }
+
+
+    @Test
+    fun `period stays inside the quote for a sentence that started inside it`()
+    {
+        val input = doc_splitter.splitLine("She said, “I am here. And always will be.”")
+
+        val result = punctuation_processor.run(input)
+
+        assertEquals("She said “I am here. And always will be.”", result.toString())
     }
 
 
@@ -84,18 +117,18 @@ class PunctuationProcessorTest
 
         val result = punctuation_processor.run(input)
 
-        assertEquals("“We going?”, Spider asked.", result.toString())
+        assertEquals("“We going?” Spider asked.", result.toString())
     }
 
 
     @Test
     fun `ignore scene break line`()
     {
-        val input = doc_splitter.splitLine("---")
+        val input = doc_splitter.splitLine("@@@")
 
         val result = punctuation_processor.run(input)
 
-        assertEquals("---", result.toString())
+        assertEquals("@@@", result.toString())
     }
 
 
@@ -129,13 +162,13 @@ class PunctuationProcessorTest
 
 
     @Nested
-    inner class InsertComma
+    inner class NoCommaBeforeTag
     {
         @Test
-        fun `insert comma after question when detecting 'called'`()
+        fun `no comma after question when detecting 'called'`()
         {
             val input = "“Going?” LionWalker called over the wind."
-            val output = "“Going?”, LionWalker called over the wind."
+            val output = "“Going?” LionWalker called over the wind."
 
             val split = doc_splitter.splitLine(input)
             val result = punctuation_processor.run(split)
@@ -144,10 +177,10 @@ class PunctuationProcessorTest
         }
 
         @Test
-        fun `insert comma after question when detecting 'asking'`()
+        fun `no comma after question when detecting 'asking'`()
         {
             val input = "“Don?” Paula was asking."
-            val output = "“Don?”, Paula was asking."
+            val output = "“Don?” Paula was asking."
 
             val split = doc_splitter.splitLine(input)
             val result = punctuation_processor.run(split)

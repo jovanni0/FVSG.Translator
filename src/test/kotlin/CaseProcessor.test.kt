@@ -35,6 +35,19 @@ class CaseProcessorTest
 
 
     @Test
+    fun `the pronoun i is lowercase`()
+    {
+        val input = "Then I left."
+        val sentence = doc_splitter.splitLine(input).sentences[0]
+        case_processor.setNames(setOf())
+
+        val result = case_processor.run(sentence)
+
+        assertEquals("then i left.", result.toString())
+    }
+
+
+    @Test
     fun `names with styling`()
     {
         val input = "*Gigolo Aunt*’s"
